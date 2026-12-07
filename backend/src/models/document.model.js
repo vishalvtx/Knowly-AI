@@ -24,4 +24,7 @@ const documentSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+// The sweep looks for old documents that are still processing
+documentSchema.index({ status: 1, createdAt: 1 });
+
 export default mongoose.model("Document", documentSchema);

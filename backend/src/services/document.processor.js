@@ -1,8 +1,9 @@
 import Document from "../models/document.model.js";
 import Chunk from "../models/chunk.model.js";
+import { LIMITS } from "../config/limits.config.js";
 import { extractPages } from "./pdf.service.js";
 import { chunkPages } from "./chunk.service.js";
-import { embedDocuments } from "./embedding.service.js"; 
+import { embedDocuments } from "./embedding.service.js";
 import { uploadPdf, deletePdf } from "./storage.service.js";
 
 const MIN_TOTAL_CHARS = 50;
@@ -52,7 +53,13 @@ export const processDocument = async (documentId, userId, buffer) => {
             throw userError("No readable text found in this PDF.");
         }
 
-        // new: one vector per chunk, returned in the same order
+        // Checked before embedding, so an oversized PDF costs no quota
+        if (chunks.length > LIMITS.maxChunksPerDocument) {
+            throw userError(
+                `This PDF is too long for the free version (${chunks.length} passages, the limit is ${LIMITS.maxChunksPerDocument}). Try a shorter document.`
+            );
+        }
+
         const vectors = await embedDocuments(chunks.map((chunk) => chunk.text));
         if (vectors.length !== chunks.length) {
             throw new Error("Embedding count did not match chunk count");
@@ -60,22 +67,34 @@ export const processDocument = async (documentId, userId, buffer) => {
 
         uploaded = await uploadPdf(buffer);
 
+        // Write down what we created straight away, so a crash from here on can still be cleaned up
+        await Document.findByIdAndUpdate(documentId, {
+            fileUrl: uploaded.secure_url,
+            publicId: uploaded.public_id,
+        });
+
         await Chunk.insertMany(
             chunks.map((chunk, i) => ({
                 ...chunk,
-                embedding: vectors[i], // new
+                embedding: vectors[i],
                 document: documentId,
                 user: userId,
             }))
         );
 
-        await Document.findByIdAndUpdate(documentId, {
-            status: "ready",
-            pageCount: numPages,
-            chunkCount: chunks.length,
-            fileUrl: uploaded.secure_url,
-            publicId: uploaded.public_id,
-        });
+        // Compare-and-set: only finish a document that is still "processing"
+        const finished = await Document.findOneAndUpdate(
+            { _id: documentId, status: "processing" },
+            { status: "ready", pageCount: numPages, chunkCount: chunks.length },
+            { returnDocument: "after" }
+        );
+
+        if (!finished) {
+            // The sweep gave up on this document while we were still working
+            throw userError(
+                "Processing took too long and was stopped. Please upload the file again."
+            );
+        }
 
         console.log(
             `Document ${documentId} ready: ${chunks.length} chunks in ${Date.now() - startedAt}ms`

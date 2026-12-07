@@ -4,6 +4,7 @@ import { processDocument } from "../services/document.processor.js";
 import { deletePdf } from "../services/storage.service.js";
 import { findOwnedDocument } from "../services/document.service.js";
 import { deleteChatsForDocument } from "../services/chat.service.js";
+import { LIMITS } from "../config/limits.config.js";
 
 
 const notFound = (res) =>
@@ -28,6 +29,18 @@ export const uploadDocument = async (req, res) => {
             });
         }
 
+        const activeCount = await Document.countDocuments({
+            user: req.user._id,
+            status: { $ne: "failed" },
+        });
+        if (activeCount >= LIMITS.maxDocumentsPerUser) {
+            return res.status(403).json({
+                success: false,
+                code: "DOCUMENT_LIMIT",
+                message: `You can keep up to ${LIMITS.maxDocumentsPerUser} documents. Delete one to upload another.`,
+            });
+        }
+        
         const document = await Document.create({
             user: req.user._id,
             title: file.originalname.replace(/\.pdf$/i, "").slice(0, 120),

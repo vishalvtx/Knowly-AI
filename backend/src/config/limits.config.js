@@ -18,4 +18,10 @@ export const LIMITS = {
     // Per UTC day, stored in MongoDB
     chatPerUserDaily: intFromEnv("CHAT_USER_DAILY_LIMIT", 10),
     chatGlobalDaily: intFromEnv("CHAT_GLOBAL_DAILY_LIMIT", 40),
+    // Resource caps: keep the free database and the embedding quota safe
+    maxDocumentsPerUser: intFromEnv("MAX_DOCUMENTS_PER_USER", 8),
+    maxChunksPerDocument: intFromEnv("MAX_CHUNKS_PER_DOCUMENT", 600),
+    // Background-job housekeeping
+    staleAfterMs: 10 * MINUTE,
+    sweepEveryMs: 5 * MINUTE,
 };
