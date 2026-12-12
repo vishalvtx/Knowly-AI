@@ -5,6 +5,8 @@ import { useAuth } from "../context/AuthContext";
 import Bubble from "../components/ui/Bubble";
 import Button from "../components/ui/Button";
 import Logo from "../components/ui/Logo";
+import useSlowNotice from "../hooks/useSlowNotice";
+import ServerWakeNotice from "../components/ui/ServerWakeNotice";
 
 const inputClass =
     "w-full rounded-full border border-transparent bg-field px-5 py-3.5 text-[15px] text-ink outline-none transition-all placeholder:text-muted focus:border-line focus:bg-white focus:ring-2 focus:ring-brand/50";
@@ -15,6 +17,7 @@ export default function AuthPage({ mode }) {
     const navigate = useNavigate();
     const [form, setForm] = useState({ name: "", email: "", password: "" });
     const [submitting, setSubmitting] = useState(false);
+    const slow = useSlowNotice(submitting);
 
     const handleChange = (e) =>
         setForm({ ...form, [e.target.name]: e.target.value });
@@ -122,6 +125,7 @@ export default function AuthPage({ mode }) {
                         </Button>
                     </form>
 
+                    {slow && <ServerWakeNotice className="mt-3" />}
                     <p className="mt-6 text-[15px] text-muted">
                         {isLogin ? "No account yet? " : "Already have an account? "}
                         <Link

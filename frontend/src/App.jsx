@@ -4,8 +4,14 @@ import { ProtectedRoute, GuestRoute } from "./components/RouteGuards";
 import Landing from "./pages/Landing";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
+import { useEffect } from "react";
+import { warmUpServer } from "./api/warmup";
 
 export default function App() {
+  useEffect(() => {
+    warmUpServer();
+  }, []);
+  
   return (
     <>
       <Toaster
