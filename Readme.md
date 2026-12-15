@@ -4,7 +4,6 @@
 
 Knowly is a full-stack RAG (retrieval-augmented generation) app. Upload a PDF, ask questions in plain language, and get answers that stream in live with page-level citations you can open and check against the original file.
 
-[Live demo](#) · [API health](#) · [Report an issue](#)
 
 > **Heads up:** The API runs on a free hosting plan that sleeps when idle. The first visit after a quiet period can take up to a minute while the server wakes. The app sends a warm-up request on page load and shows a message while it waits.
 
